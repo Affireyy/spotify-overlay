@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key><string>SpotifyOverlay</string>
+    <key>CFBundleIdentifier</key><string>com.affireyy.spotify-overlay</string>
+    <key>CFBundleName</key><string>Spotify Overlay</string>
+    <key>CFBundleDisplayName</key><string>Spotify Overlay</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleVersion</key><string>1.0.0</string>
+    <key>LSMinimumSystemVersion</key><string>12.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>SUFeedURL</key><string>https://github.com/Affireyy/spotify-overlay/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>q09tolsrY7yx3bR8/dkoAdTTdcv5QYgFD7SFBBL8mec=</string>
+    <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUAutomaticallyUpdate</key><true/>
+</dict>
+</plist>
