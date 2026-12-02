@@ -7,6 +7,10 @@ positions and appearance settings. Clicks pass through the widget; use
 menu-bar icon for settings, or use **Hide Overlay** to hide or show the widget
 without disconnecting Spotify.
 
+The menu's **Hide Spotify Logo** option hides the attribution icon in the
+overlay. Spotify's [branding guidelines](https://developer.spotify.com/documentation/design)
+require attribution when displaying Spotify content.
+
 ## Install
 
 Download the Apple Silicon DMG from

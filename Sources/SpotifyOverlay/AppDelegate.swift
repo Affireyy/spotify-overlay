@@ -9,6 +9,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var updater: SPUStandardUpdaterController?
     private let statusMenuItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let hideMenuItem = NSMenuItem(title: "Hide Overlay", action: #selector(toggleOverlay), keyEquivalent: "")
+    private let hideSpotifyLogoMenuItem = NSMenuItem(title: "Hide Spotify Logo", action: #selector(toggleSpotifyLogo), keyEquivalent: "")
     private let openTrackMenuItem = NSMenuItem(title: "Open Track in Spotify", action: #selector(openTrack), keyEquivalent: "")
     private var positionItems: [WindowPosition: NSMenuItem] = [:]
     private var sliderViews: [MenuSliderView] = []
@@ -73,6 +74,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         hideMenuItem.target = self
         menu.addItem(hideMenuItem)
+        hideSpotifyLogoMenuItem.target = self
+        menu.addItem(hideSpotifyLogoMenuItem)
 
         let positionItem = NSMenuItem(title: "Position", action: nil, keyEquivalent: "")
         let positionMenu = NSMenu(title: "Position")
@@ -127,6 +130,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusMenuItem.title = SpotifyClient.shared.status
         openTrackMenuItem.isEnabled = SpotifyClient.shared.playback?.item?.external_urls.spotify != nil
         hideMenuItem.state = Settings.shared.overlayHidden ? .on : .off
+        hideSpotifyLogoMenuItem.state = Settings.shared.spotifyLogoHidden ? .on : .off
         for (position, item) in positionItems {
             item.state = position == Settings.shared.position ? .on : .off
         }
@@ -160,6 +164,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleOverlay() {
         Settings.shared.overlayHidden.toggle()
         updateOverlayVisibility()
+        updateMenu()
+    }
+
+    @objc private func toggleSpotifyLogo() {
+        Settings.shared.spotifyLogoHidden.toggle()
         updateMenu()
     }
 

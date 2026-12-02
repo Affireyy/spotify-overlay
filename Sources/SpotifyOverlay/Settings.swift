@@ -13,6 +13,14 @@ class Settings: @unchecked Sendable {
             NotificationCenter.default.post(name: NSNotification.Name("OverlayVisibilityChanged"), object: nil)
         }
     }
+
+    var spotifyLogoHidden: Bool {
+        get { defaults.bool(forKey: "spotifyLogoHidden") }
+        set {
+            defaults.set(newValue, forKey: "spotifyLogoHidden")
+            NotificationCenter.default.post(name: NSNotification.Name("SettingsChanged"), object: nil)
+        }
+    }
     
     var position: WindowPosition {
         get {

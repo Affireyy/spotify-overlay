@@ -38,7 +38,7 @@ private func playback(playing: Bool, progress: Int, duration: Int) throws -> Spo
 @Test @MainActor func menuContainsSettingsAndTogglesOverlay() throws {
     _ = NSApplication.shared
     let defaults = UserDefaults.standard
-    let keys = ["overlayHidden", "windowPosition", "transparency", "borderThickness", "fontSize"]
+    let keys = ["overlayHidden", "spotifyLogoHidden", "windowPosition", "transparency", "borderThickness", "fontSize"]
     let originals = keys.map { defaults.object(forKey: $0) }
     defer {
         for (key, original) in zip(keys, originals) {
@@ -47,6 +47,8 @@ private func playback(playing: Bool, progress: Int, duration: Int) throws -> Spo
         }
     }
     Settings.shared.overlayHidden = false
+    defaults.removeObject(forKey: "spotifyLogoHidden")
+    #expect(!Settings.shared.spotifyLogoHidden)
     let delegate = AppDelegate()
     let window = OverlayWindow(initialPosition: .bottomRight)
     window.isReleasedWhenClosed = false
@@ -76,6 +78,17 @@ private func playback(playing: Bool, progress: Int, duration: Int) throws -> Spo
     #expect(!Settings.shared.overlayHidden)
     #expect(window.isVisible)
     #expect(hide.state == .off)
+
+    let hideLogo = try #require(menu.items.first { $0.title == "Hide Spotify Logo" })
+    let logoAction = try #require(hideLogo.action)
+    #expect(hideLogo.state == .off)
+    #expect(NSApp.sendAction(logoAction, to: hideLogo.target, from: hideLogo))
+    #expect(Settings.shared.spotifyLogoHidden)
+    #expect(defaults.bool(forKey: "spotifyLogoHidden"))
+    #expect(hideLogo.state == .on)
+    #expect(NSApp.sendAction(logoAction, to: hideLogo.target, from: hideLogo))
+    #expect(!Settings.shared.spotifyLogoHidden)
+    #expect(hideLogo.state == .off)
 
     let positionMenu = try #require(menu.items.first { $0.title == "Position" }?.submenu)
     let topLeft = try #require(positionMenu.items.first { $0.title == "Top Left" })

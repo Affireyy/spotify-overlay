@@ -163,7 +163,7 @@ class OverlayView: NSView {
         let item = client.playback?.item
         ((item?.name ?? client.status) as NSString).draw(in: NSRect(x: 80, y: 75, width: 235, height: 23), withAttributes: titleAttributes)
         ((item?.artists.map(\.name).joined(separator: ", ") ?? "") as NSString).draw(in: NSRect(x: 80, y: 51, width: 235, height: 23), withAttributes: artistAttributes)
-        if item != nil {
+        if item != nil && !settings.spotifyLogoHidden {
             spotifyMark?.draw(in: NSRect(x: 291, y: 39, width: 22, height: 22))
         }
 
