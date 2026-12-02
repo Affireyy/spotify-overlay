@@ -2,8 +2,10 @@
 
 A compact, always-on-top macOS Spotify widget inspired by SpotiCraft. It shows
 the current track, album artwork, artist and playback progress, with seven
-positions and appearance settings. Click the widget to open the track in
-Spotify; click the menu-bar music note to open Settings.
+positions and appearance settings. Clicks pass through the widget; use
+**Open Track in Spotify** in the menu to open the current track. Click the
+menu-bar icon for settings, or use **Hide Overlay** to hide or show the widget
+without disconnecting Spotify.
 
 ## Install
 
@@ -19,8 +21,8 @@ Applications, not the copy in the disk image, so it can update itself.
 1. Create an app at the [Spotify Developer Dashboard](https://developer.spotify.com/dashboard).
 2. In its settings add the exact Redirect URI
    `http://127.0.0.1:43821/callback` and enable the Web API.
-3. Open Spotify Overlay's Settings, enter the app's Client ID, and click
-   **Connect Spotify**. Approve access in the browser.
+3. Open the menu and choose **Set Spotify Client ID...**, paste the Client ID,
+   and click **Apply**. Approve access in the browser.
 4. Start playing a track on Spotify. The widget polls your account periodically.
 
 No client secret is needed. The refresh token is stored in macOS Keychain;
@@ -33,7 +35,7 @@ other users in the dashboard if needed. See
 
 Sparkle checks the GitHub Releases appcast automatically, verifies update
 archives using an Ed25519 signature and installs updates automatically.
-Settings also has a manual update check. Installations require a writable app in
+The menu also has a manual update check. Installations require a writable app in
 Applications. The feed can only provide updates after a new signed release is
 published.
 

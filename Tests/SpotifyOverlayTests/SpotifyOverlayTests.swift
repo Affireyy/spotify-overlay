@@ -35,17 +35,125 @@ private func playback(playing: Bool, progress: Int, duration: Int) throws -> Spo
     #expect(result.progress(at: Date(), sampledAt: Date()) == 0)
 }
 
-@Test @MainActor func settingsDocumentCanScrollToSpotifyAndAppearance() throws {
+@Test @MainActor func menuContainsSettingsAndTogglesOverlay() throws {
     _ = NSApplication.shared
-    let controller = SettingsViewController()
-    controller.loadView()
-    controller.viewDidLoad()
-    controller.view.frame = NSRect(x: 0, y: 0, width: 400, height: 500)
-    controller.view.layoutSubtreeIfNeeded()
-    let scroll = try #require(controller.view.subviews.first as? NSScrollView)
-    let document = try #require(scroll.documentView)
-    document.layoutSubtreeIfNeeded()
-    #expect(document.frame.height > scroll.contentView.bounds.height)
-    #expect(document.subviews.contains { ($0 as? NSButton)?.title == "Connect Spotify" })
-    #expect(document.subviews.contains { ($0 as? NSTextField)?.stringValue.hasPrefix("Font Size:") == true })
+    let defaults = UserDefaults.standard
+    let keys = ["overlayHidden", "windowPosition", "transparency", "borderThickness", "fontSize"]
+    let originals = keys.map { defaults.object(forKey: $0) }
+    defer {
+        for (key, original) in zip(keys, originals) {
+            if let original { defaults.set(original, forKey: key) }
+            else { defaults.removeObject(forKey: key) }
+        }
+    }
+    Settings.shared.overlayHidden = false
+    let delegate = AppDelegate()
+    let window = OverlayWindow(initialPosition: .bottomRight)
+    window.isReleasedWhenClosed = false
+    defer { window.orderOut(nil) }
+    #expect(window.ignoresMouseEvents)
+    delegate.overlayWindow = window
+    window.orderFrontRegardless()
+    let menu = delegate.makeStatusMenu()
+    let hide = try #require(menu.items.first { $0.title == "Hide Overlay" })
+    let action = try #require(hide.action)
+    #expect(menu.items.contains { $0.title == "Set Spotify Client ID..." })
+    let updateIndex = try #require(menu.items.firstIndex { $0.title == "Check for Updates..." })
+    let versionItem = menu.items[updateIndex + 1]
+    let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    #expect(versionItem.title == (version.map { "Version \($0)" } ?? "Version unavailable"))
+    #expect(!versionItem.isEnabled)
+    #expect(menu.items.contains { $0.title == "Open Track in Spotify" })
+    #expect(menu.items.first { $0.title == "Position" }?.submenu?.items.count == 7)
+    #expect(menu.items.compactMap(\.view).count == 3)
+    #expect(NSApp.sendAction(action, to: hide.target, from: hide))
+    #expect(Settings.shared.overlayHidden)
+    #expect(!window.isVisible)
+    #expect(hide.state == .on)
+    #expect(delegate.applicationShouldHandleReopen(NSApp, hasVisibleWindows: false))
+    #expect(!window.isVisible)
+    #expect(NSApp.sendAction(action, to: hide.target, from: hide))
+    #expect(!Settings.shared.overlayHidden)
+    #expect(window.isVisible)
+    #expect(hide.state == .off)
+
+    let positionMenu = try #require(menu.items.first { $0.title == "Position" }?.submenu)
+    let topLeft = try #require(positionMenu.items.first { $0.title == "Top Left" })
+    #expect(NSApp.sendAction(try #require(topLeft.action), to: topLeft.target, from: topLeft))
+    #expect(Settings.shared.position == .topLeft)
+    #expect(topLeft.state == .on)
+
+    let sliders = menu.items.compactMap(\.view).compactMap { $0.subviews.compactMap { $0 as? NSSlider }.first }
+    #expect(sliders.count == 3)
+    for (slider, value) in zip(sliders, [60.0, 0.0, 18.0]) {
+        slider.doubleValue = value
+        #expect(NSApp.sendAction(try #require(slider.action), to: slider.target, from: slider))
+    }
+    #expect(Settings.shared.transparency == 60)
+    #expect(Settings.shared.borderThickness == 0)
+    #expect(Settings.shared.fontSize == 18)
+}
+
+@MainActor private final class PasteSpy: NSTextView {
+    var didPaste = false
+    override func paste(_ sender: Any?) { didPaste = true }
+}
+
+@MainActor private final class PasteEditorDelegate: NSObject, NSWindowDelegate {
+    let editor = PasteSpy()
+
+    override init() {
+        super.init()
+        editor.isFieldEditor = true
+    }
+
+    func windowWillReturnFieldEditor(_ sender: NSWindow, to client: Any?) -> Any? {
+        editor
+    }
+}
+
+@Test @MainActor func commandVPastesIntoClientIDField() throws {
+    _ = NSApplication.shared
+    let originalMenu = NSApp.mainMenu
+    defer { NSApp.mainMenu = originalMenu }
+    AppDelegate().installEditingMenu()
+    let window = ClientIDWindow(clientID: "") { _ in }
+    let editorDelegate = PasteEditorDelegate()
+    window.delegate = editorDelegate
+    defer { window.orderOut(nil) }
+    let field = try #require(window.contentView?.subviews.compactMap { $0 as? NSTextField }.first { $0.isEditable })
+    #expect(window.makeFirstResponder(field))
+    #expect(window.firstResponder === editorDelegate.editor)
+    let mainMenu = try #require(NSApp.mainMenu)
+    let editMenu = try #require(mainMenu.items.compactMap(\.submenu).first { $0.title == "Edit" })
+    let pasteItem = try #require(editMenu.items.first { $0.title == "Paste" })
+    #expect(pasteItem.target == nil)
+    #expect(pasteItem.action == #selector(NSText.paste(_:)))
+    editMenu.autoenablesItems = false
+    pasteItem.target = window.firstResponder
+    let event = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
+                                              timestamp: 0, windowNumber: window.windowNumber,
+                                              context: nil, characters: "v", charactersIgnoringModifiers: "v",
+                                              isARepeat: false, keyCode: 9))
+    #expect(editMenu.performKeyEquivalent(with: event))
+    #expect(editorDelegate.editor.didPaste)
+}
+
+@Test @MainActor func clientIDDialogAppliesTrimmedNonemptyValue() throws {
+    _ = NSApplication.shared
+    var applied: String?
+    let window = ClientIDWindow(clientID: "") { applied = $0 }
+    let content = try #require(window.contentView)
+    content.layoutSubtreeIfNeeded()
+    for subview in content.subviews {
+        #expect(content.bounds.contains(subview.frame))
+    }
+    let field = try #require(content.subviews.compactMap { $0 as? NSTextField }.first { $0.isEditable })
+    let apply = try #require(content.subviews.compactMap { $0 as? NSButton }.first)
+    #expect(!apply.isEnabled)
+    field.stringValue = "  example-client-id  "
+    window.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+    #expect(apply.isEnabled)
+    apply.performClick(nil)
+    #expect(applied == "example-client-id")
 }

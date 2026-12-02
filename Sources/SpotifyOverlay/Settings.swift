@@ -5,6 +5,14 @@ class Settings: @unchecked Sendable {
     static let shared = Settings()
     
     private let defaults = UserDefaults.standard
+
+    var overlayHidden: Bool {
+        get { defaults.bool(forKey: "overlayHidden") }
+        set {
+            defaults.set(newValue, forKey: "overlayHidden")
+            NotificationCenter.default.post(name: NSNotification.Name("OverlayVisibilityChanged"), object: nil)
+        }
+    }
     
     var position: WindowPosition {
         get {

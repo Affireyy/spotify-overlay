@@ -16,7 +16,7 @@ class OverlayWindow: NSWindow {
         self.isOpaque = false
         self.backgroundColor = NSColor.clear
         self.level = .floating
-        self.ignoresMouseEvents = false
+        self.ignoresMouseEvents = true
         self.hasShadow = false
 
         updatePosition(initialPosition)
@@ -107,11 +107,6 @@ class OverlayWindow: NSWindow {
         self.setFrameOrigin(NSPoint(x: x, y: y))
     }
 
-    override func mouseDown(with event: NSEvent) {
-        if let url = SpotifyClient.shared.playback?.item?.external_urls.spotify {
-            NSWorkspace.shared.open(url)
-        }
-    }
 }
 
 class OverlayView: NSView {

@@ -38,7 +38,7 @@ final class SpotifyClient {
     private(set) var playback: SpotifyPlayback?
     private(set) var artwork: NSImage?
     private(set) var sampledAt = Date()
-    private(set) var status = "Connect Spotify in Settings"
+    private(set) var status = "Connect Spotify from the menu"
     private var accessToken: String?
     private var tokenExpiry = Date.distantPast
     private var listener: NWListener?
@@ -144,7 +144,7 @@ final class SpotifyClient {
         artworkURL = nil
         do {
             try deleteRefreshToken()
-            setStatus("Connect Spotify in Settings")
+            setStatus("Connect Spotify from the menu")
             return true
         } catch {
             setStatus(error.localizedDescription)
@@ -244,7 +244,7 @@ final class SpotifyClient {
         let currentGeneration = generation
         do {
             if accessToken == nil || tokenExpiry <= Date() {
-                guard let refresh = try readRefreshToken() else { throw SpotifyError.message("Connect Spotify in Settings.") }
+                guard let refresh = try readRefreshToken() else { throw SpotifyError.message("Connect Spotify from the menu.") }
                 let token = try await requestToken([
                     "grant_type": "refresh_token", "refresh_token": refresh, "client_id": clientID
                 ])

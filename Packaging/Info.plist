@@ -6,6 +6,7 @@
     <key>CFBundleIdentifier</key><string>com.affireyy.spotify-overlay</string>
     <key>CFBundleName</key><string>Spotify Overlay</string>
     <key>CFBundleDisplayName</key><string>Spotify Overlay</string>
+    <key>CFBundleIconFile</key><string>OverlayIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0.0</string>
     <key>CFBundleVersion</key><string>1.0.0</string>
