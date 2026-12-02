@@ -9,6 +9,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var updater: SPUStandardUpdaterController?
     private let statusMenuItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let hideMenuItem = NSMenuItem(title: "Hide Overlay", action: #selector(toggleOverlay), keyEquivalent: "")
+    private let hideWhenNotPlayingMenuItem = NSMenuItem(title: "Hide When Nothing Is Playing", action: #selector(toggleHideWhenNotPlaying), keyEquivalent: "")
     private let hideSpotifyLogoMenuItem = NSMenuItem(title: "Hide Spotify Logo", action: #selector(toggleSpotifyLogo), keyEquivalent: "")
     private let openTrackMenuItem = NSMenuItem(title: "Open Track in Spotify", action: #selector(openTrack), keyEquivalent: "")
     private var positionItems: [WindowPosition: NSMenuItem] = [:]
@@ -24,6 +25,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         NotificationCenter.default.addObserver(self, selector: #selector(updateOverlayVisibility),
                                                name: NSNotification.Name("OverlayVisibilityChanged"), object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(updateOverlayVisibility),
+                                               name: SpotifyClient.changed, object: nil)
     }
 
     func installEditingMenu() {
@@ -74,6 +77,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         hideMenuItem.target = self
         menu.addItem(hideMenuItem)
+        hideWhenNotPlayingMenuItem.target = self
+        menu.addItem(hideWhenNotPlayingMenuItem)
         hideSpotifyLogoMenuItem.target = self
         menu.addItem(hideSpotifyLogoMenuItem)
 
@@ -130,6 +135,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusMenuItem.title = SpotifyClient.shared.status
         openTrackMenuItem.isEnabled = SpotifyClient.shared.playback?.item?.external_urls.spotify != nil
         hideMenuItem.state = Settings.shared.overlayHidden ? .on : .off
+        hideWhenNotPlayingMenuItem.state = Settings.shared.hideWhenNotPlaying ? .on : .off
         hideSpotifyLogoMenuItem.state = Settings.shared.spotifyLogoHidden ? .on : .off
         for (position, item) in positionItems {
             item.state = position == Settings.shared.position ? .on : .off
@@ -172,11 +178,24 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateMenu()
     }
 
+    @objc private func toggleHideWhenNotPlaying() {
+        Settings.shared.hideWhenNotPlaying.toggle()
+        updateOverlayVisibility()
+        updateMenu()
+    }
+
     @objc private func updateOverlayVisibility() {
-        if Settings.shared.overlayHidden {
-            overlayWindow?.orderOut(nil)
-        } else {
-            overlayWindow?.orderFrontRegardless()
+        applyOverlayVisibility(playback: SpotifyClient.shared.playback)
+    }
+
+    func applyOverlayVisibility(playback: SpotifyPlayback?) {
+        let isPlaying = playback?.is_playing == true && playback?.item != nil
+        let hidden = Settings.shared.overlayHidden || (Settings.shared.hideWhenNotPlaying && !isPlaying)
+        guard let overlayWindow else { return }
+        if hidden && overlayWindow.isVisible {
+            overlayWindow.orderOut(nil)
+        } else if !hidden && !overlayWindow.isVisible {
+            overlayWindow.orderFrontRegardless()
         }
     }
 

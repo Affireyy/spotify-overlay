@@ -14,6 +14,14 @@ class Settings: @unchecked Sendable {
         }
     }
 
+    var hideWhenNotPlaying: Bool {
+        get { defaults.bool(forKey: "hideWhenNotPlaying") }
+        set {
+            defaults.set(newValue, forKey: "hideWhenNotPlaying")
+            NotificationCenter.default.post(name: NSNotification.Name("OverlayVisibilityChanged"), object: nil)
+        }
+    }
+
     var spotifyLogoHidden: Bool {
         get { defaults.bool(forKey: "spotifyLogoHidden") }
         set {

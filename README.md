@@ -7,6 +7,11 @@ positions and appearance settings. Clicks pass through the widget; use
 menu-bar icon for settings, or use **Hide Overlay** to hide or show the widget
 without disconnecting Spotify.
 
+Enable **Hide When Nothing Is Playing** to hide the widget when playback is
+paused, unavailable, or disconnected. It reappears when Spotify reports a track
+playing, unless **Hide Overlay** is also enabled. Playback is polled every five
+seconds; errors are shown in the menu.
+
 The menu's **Hide Spotify Logo** option hides the attribution icon in the
 overlay. Spotify's [branding guidelines](https://developer.spotify.com/documentation/design)
 require attribution when displaying Spotify content.

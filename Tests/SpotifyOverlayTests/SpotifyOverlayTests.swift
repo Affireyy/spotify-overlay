@@ -38,7 +38,7 @@ private func playback(playing: Bool, progress: Int, duration: Int) throws -> Spo
 @Test @MainActor func menuContainsSettingsAndTogglesOverlay() throws {
     _ = NSApplication.shared
     let defaults = UserDefaults.standard
-    let keys = ["overlayHidden", "spotifyLogoHidden", "windowPosition", "transparency", "borderThickness", "fontSize"]
+    let keys = ["overlayHidden", "hideWhenNotPlaying", "spotifyLogoHidden", "windowPosition", "transparency", "borderThickness", "fontSize"]
     let originals = keys.map { defaults.object(forKey: $0) }
     defer {
         for (key, original) in zip(keys, originals) {
@@ -47,6 +47,7 @@ private func playback(playing: Bool, progress: Int, duration: Int) throws -> Spo
         }
     }
     Settings.shared.overlayHidden = false
+    Settings.shared.hideWhenNotPlaying = false
     defaults.removeObject(forKey: "spotifyLogoHidden")
     #expect(!Settings.shared.spotifyLogoHidden)
     let delegate = AppDelegate()
@@ -105,6 +106,64 @@ private func playback(playing: Bool, progress: Int, duration: Int) throws -> Spo
     #expect(Settings.shared.transparency == 60)
     #expect(Settings.shared.borderThickness == 0)
     #expect(Settings.shared.fontSize == 18)
+}
+
+@Test @MainActor func automaticallyHidesOverlayWhenPlaybackStops() throws {
+    _ = NSApplication.shared
+    let defaults = UserDefaults.standard
+    let keys = ["overlayHidden", "hideWhenNotPlaying"]
+    let originals = keys.map { defaults.object(forKey: $0) }
+    defer {
+        for (key, original) in zip(keys, originals) {
+            if let original { defaults.set(original, forKey: key) }
+            else { defaults.removeObject(forKey: key) }
+        }
+    }
+
+    Settings.shared.overlayHidden = false
+    defaults.removeObject(forKey: "hideWhenNotPlaying")
+    #expect(!Settings.shared.hideWhenNotPlaying)
+    let delegate = AppDelegate()
+    let window = OverlayWindow(initialPosition: .bottomRight)
+    window.isReleasedWhenClosed = false
+    defer { window.orderOut(nil) }
+    delegate.overlayWindow = window
+    let menu = delegate.makeStatusMenu()
+    let automatic = try #require(menu.items.first { $0.title == "Hide When Nothing Is Playing" })
+    let action = try #require(automatic.action)
+    let playing = try playback(playing: true, progress: 0, duration: 10000)
+    let paused = try playback(playing: false, progress: 0, duration: 10000)
+    let missingItem = try JSONDecoder().decode(SpotifyPlayback.self, from: Data(#"{"item":null,"progress_ms":null,"is_playing":true}"#.utf8))
+
+    delegate.applyOverlayVisibility(playback: nil)
+    #expect(window.isVisible)
+    #expect(NSApp.sendAction(action, to: automatic.target, from: automatic))
+    #expect(Settings.shared.hideWhenNotPlaying)
+    #expect(defaults.bool(forKey: "hideWhenNotPlaying"))
+    #expect(automatic.state == .on)
+    #expect(!window.isVisible)
+
+    delegate.applyOverlayVisibility(playback: playing)
+    #expect(window.isVisible)
+    delegate.applyOverlayVisibility(playback: paused)
+    #expect(!window.isVisible)
+    delegate.applyOverlayVisibility(playback: playing)
+    #expect(window.isVisible)
+    delegate.applyOverlayVisibility(playback: missingItem)
+    #expect(!window.isVisible)
+    delegate.applyOverlayVisibility(playback: nil)
+    #expect(!window.isVisible)
+
+    Settings.shared.overlayHidden = true
+    delegate.applyOverlayVisibility(playback: playing)
+    #expect(!window.isVisible)
+    #expect(NSApp.sendAction(action, to: automatic.target, from: automatic))
+    #expect(!Settings.shared.hideWhenNotPlaying)
+    #expect(automatic.state == .off)
+    #expect(!window.isVisible)
+    Settings.shared.overlayHidden = false
+    delegate.applyOverlayVisibility(playback: paused)
+    #expect(window.isVisible)
 }
 
 @MainActor private final class PasteSpy: NSTextView {
